@@ -1,8 +1,15 @@
 import streamlit as st
 import time
-from agents import pro_agent, con_agent, judge_agent, reflection_agent
 import os
 import re
+import sys
+
+# Add src to path for imports
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "src"))
+
+from agents import pro_agent, con_agent, judge_agent, reflection_agent
+from gemini_client import gemini_client
+from prompts import PRO_SYSTEM, CON_SYSTEM, JUDGE_SYSTEM
 
 def clear_question():
     st.session_state["question_input"] = ""
@@ -96,14 +103,14 @@ with st.sidebar:
     st.markdown("""
     **How It Works:**
     1. 🤝 **Pro Agent** argues FOR
-    2. 🚫 **Con Agent** argues AGAINST  
+    2. 🚫 **Con Agent** argues AGAINST
     3. ⚖️ **Judge Agent** evaluates
     4. 🎯 **Final Verdict** delivered
     """)
     st.markdown('</div>', unsafe_allow_html=True)
-    
+
     st.divider()
-    
+
     st.markdown("### 💡 Quick Examples")
     examples = [
         "Should we use microservices architecture?",
@@ -112,7 +119,7 @@ with st.sidebar:
         "Is this startup idea viable?",
         "Should we expand to international markets?"
     ]
-    
+
     for ex in examples:
         st.button(
             f"• {ex}",
@@ -120,9 +127,9 @@ with st.sidebar:
             on_click=fill_example,
             args=(ex,)
         )
-    
+
     st.divider()
-    
+
     # API status
     st.markdown("### 🔧 System Status")
     st.success("✅ Gemini API: Ready")
@@ -158,55 +165,55 @@ if debate_btn and is_valid_question(question):
     # Progress tracking
     progress_bar = st.progress(0)
     status_container = st.empty()
-    
+
     # Create placeholders for results
     pro_placeholder = st.empty()
     con_placeholder = st.empty()
     verdict_placeholder = st.empty()
-    
+
     # Step 1: Pro Agent
     with status_container.container():
         st.markdown("### 🤝 **Pro Agent**: Building positive case...")
-    
+
     with st.spinner("Generating arguments in favor..."):
         pro_result = pro_agent(question)
         progress_bar.progress(25)
         time.sleep(0.5)
-        
+
         with pro_placeholder.container():
-            st.markdown('<div class="agent-card">', unsafe_allow_html=True)
+            st.markdown('<div class="agent-box">', unsafe_allow_html=True)
             st.markdown("### 🤝 PRO AGENT")
             st.markdown(pro_result)
             st.markdown('</div>', unsafe_allow_html=True)
-    
+
     # Step 2: Con Agent
     with status_container.container():
         st.markdown("### 🚫 **Con Agent**: Analyzing risks...")
-    
+
     with st.spinner("Identifying potential issues..."):
         con_result = con_agent(question)
         progress_bar.progress(50)
         time.sleep(0.5)
-        
+
         with con_placeholder.container():
-            st.markdown('<div class="agent-card">', unsafe_allow_html=True)
+            st.markdown('<div class="agent-box con-agent-box">', unsafe_allow_html=True)
             st.markdown("### 🚫 CON AGENT")
             st.markdown(con_result)
             st.markdown('</div>', unsafe_allow_html=True)
-    
+
     # Step 3: Judge Agent
     with status_container.container():
         st.markdown("### ⚖️ **Judge Agent**: Evaluating debate...")
-    
+
     with st.spinner("Making final decision..."):
         verdict = judge_agent(pro_result, con_result, question)
         progress_bar.progress(75)
         time.sleep(0.5)
-        
+
         with verdict_placeholder.container():
             st.markdown('<div class="verdict-box">', unsafe_allow_html=True)
             st.markdown("### ⚖️ FINAL VERDICT")
-            
+
             # Parse and display verdict
             if "CONFIDENCE:" in verdict:
                 lines = verdict.split('\n')
@@ -236,39 +243,39 @@ if debate_btn and is_valid_question(question):
                         st.markdown(line.strip())
             else:
                 st.markdown(verdict)
-            
+
             st.markdown('</div>', unsafe_allow_html=True)
-    
+
     # Step 4: Reflection (Optional)
     if advanced:
         with status_container.container():
             st.markdown("### 🔍 **Reflection Agent**: Meta-analysis...")
-        
+
         with st.spinner("Critiquing the verdict..."):
             reflection = reflection_agent(verdict)
             progress_bar.progress(100)
             time.sleep(0.5)
-            
+
             st.markdown("#### 🔍 Meta-Analysis")
             st.info(reflection)
     else:
         progress_bar.progress(100)
-    
+
     # Clear status
     status_container.empty()
-    
+
     # Success celebration
     st.success("✅ Debate completed successfully!")
-    
+
     # Add to history
     if 'history' not in st.session_state:
         st.session_state.history = []
-    
+
     st.session_state.history.append({
         "question": question[:50] + "..." if len(question) > 50 else question,
         "timestamp": time.strftime("%H:%M:%S")
     })
-    
+
     # Show history
     with st.expander("📜 Debate History"):
         if st.session_state.history:

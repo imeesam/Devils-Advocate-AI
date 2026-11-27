@@ -1,5 +1,4 @@
 import os
-import time
 from typing import Optional
 from dotenv import load_dotenv
 from google import genai
@@ -10,18 +9,18 @@ class GeminiClient:
     """
     Google Gemini client using the new google-genai package
     """
-    
+
     def __init__(self, api_key: Optional[str] = None):
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
         # self.model_name = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
         self.model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
         self.client = None
-        
+
         if not self.api_key:
             print("⚠️ Warning: GEMINI_API_KEY not found in environment variables")
             print("⚠️ Using fallback responses only")
             return
-        
+
         try:
             self.client = genai.Client(api_key=self.api_key)
             print(f"✅ Gemini client initialized with model: {self.model_name}")
